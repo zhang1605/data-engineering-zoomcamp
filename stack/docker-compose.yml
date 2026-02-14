@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Capybara123!
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/18/docker
+    networks:
+      - app-network
+
+  taxi_ingest:
+    image: zhang1605/pg_data_faker:1.0
+    build: ./apps/pg_data_faker
+    networks:
+      - app-network
+    depends_on:
+      - postgres
+    entrypoint: >
+      uv run ingest_data.py
+      --year=2021
+      --month=1
+      --pg-user=postgres
+      --pg-pass=Capybara123!
+      --pg-host=postgres
+      --pg-port=5432
+      --pg-db=ny_taxi
+      --chunksize=1000
+      --target-table=yellow_taxi_trips
+
+
+
+  pg_data_faker:
+    build: ./apps/pg_data_faker
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+
+
+
+volumes:
+  postgres-data:
+
+networks:
+  app-network:
